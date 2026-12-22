@@ -1,13 +1,17 @@
 // =====================================================================
 // ======================  WEB APP (frontend API)  =====================
 // =====================================================================
-// Deploy > New deployment > Web app. Login uses the "Credentials" tab:
-//   EMAIL | Password | Status (Active) | ROLE (ADMIN or any custom role) | Access Pages
-// Access Pages (optional, comma separated) for STAFF, e.g.  DASH,F_INDENT,S1,S2
-//   Keys: DASH, F_INDENT, F_QUOT, F_PO, F_REC, F_BILL, S1 ... S12
-//   Blank = all pages. ADMIN always sees all pages.
+// Deploy > New deployment > Web app.
+// Users, passwords and roles (ADMIN / STAFF) are managed ONLY in the Control Center (hub) sheets
+// AUTH_USERS / AUTH_USER_ACCESS (SYSTEM_ID = PURCHASE_FMS). Set HUB_SS_ID below.
+// The hub only decides WHO may enter. Inside this app (Users & Permissions) the Admin sets each person's
+// role (ADMIN / STAFF / custom), Active/Inactive and menus – kept in the "Page_Access" tab:
+//   EMAIL | ROLE | STATUS | ACCESS PAGES   (keys e.g.  DASH,F_INDENT,S1,S2). ADMIN sees every page.
+// A role set here wins over the hub role (hub Admin set to Staff here = Staff in Purchase FMS).
 
-const CRED = 'Credentials';
+const HUB_SS_ID = '1i6HBTqGBdfNYPJUTQdYXxwOYnpq-9rNzzTR-bSHo2Kk';   // spreadsheet that holds the AUTH_* sheets of the Control Center
+const HUB_SYSTEM = 'PURCHASE_FMS';
+const PAGE_ACC = 'Page_Access';
 const NUM_KEYS = ['QTY', 'APPR_QTY', 'RATE', 'PO_QTY', 'RECD_QTY', 'PASS_QTY', 'REJ_QTY', 'BILL_AMT', 'CREDIT_DAYS',
   'DN_AMT', 'PAID_AMT', 'STOCKIN_QTY', 'SEL_RATE', 'DEL_DAYS', 'TRANSPORT', 'LU_CHG', 'LANDED', 'NEG_RATE', 'APR_RATE'];
 const DISPLAY = {
@@ -25,8 +29,10 @@ const FORMS = {
 };
 const REQUIRED = { ITEM_CODE: 1, QTY: 1, PO_NO: 1, VENDOR: 1, SUPPLIER: 1, RATE: 1, PO_QTY: 1, RECD_QTY: 1, INVOICE_NO: 1, INDENT_NO: 1, BILL_AMT: 1 };
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
+function doGet(e) {
+  const t = HtmlService.createTemplateFromFile('Index');
+  t.sso = String((e && e.parameter && e.parameter.sso) || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 64);   // one-time token from the Control Center
+  return t.evaluate()
     .setTitle('Vivaan Purchase FMS')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -44,63 +50,79 @@ function pagesFor_(role, acc) {
   if (p.indexOf('DASH') < 0) p.unshift('DASH');
   return p;
 }
-function credSheet_() {
-  const sh = getSS_().getSheetByName(CRED); if (!sh) throw new Error('Credentials sheet not found');
-  const v = sh.getDataRange().getValues(), h = v[0].map(x => String(x).trim().toUpperCase());
-  const ix = { E: h.indexOf('EMAIL'), P: h.indexOf('PASSWORD'), S: h.indexOf('STATUS'), R: h.indexOf('ROLE'), A: h.indexOf('ACCESS PAGES') };
-  return { sh, v, ix };
+// ---------- Control Center (hub) access ----------
+let HUB_SS_OBJ_ = null; const HUB_ROWS_ = {};   // opened / read once per run – the hub spreadsheet is slow to open
+function hubRows_(name) {
+  if (HUB_ROWS_[name]) return HUB_ROWS_[name];
+  if (!HUB_SS_ID || HUB_SS_ID.indexOf('PASTE') === 0) throw new Error('HUB_SS_ID is not set in WebApp.js');
+  if (!HUB_SS_OBJ_) HUB_SS_OBJ_ = SpreadsheetApp.openById(HUB_SS_ID);
+  const sh = HUB_SS_OBJ_.getSheetByName(name);
+  if (!sh) throw new Error('Hub sheet not found: ' + name);
+  const v = sh.getDataRange().getValues();
+  const h = (v[0] || []).map(x => String(x).trim());
+  return HUB_ROWS_[name] = v.slice(1).filter(r => r.some(c => c !== '' && c !== null)).map(r => { const o = {}; h.forEach((k, i) => { o[k] = r[i]; }); return o; });
 }
-
-function login(email, pwd) {
-  email = String(email || '').trim().toLowerCase();
-  const { v, ix } = credSheet_();
-  for (let r = 1; r < v.length; r++) {
-    if (String(v[r][ix.E]).trim().toLowerCase() !== email) continue;
-    if (ix.S >= 0 && String(v[r][ix.S]).trim().toLowerCase() !== 'active') throw new Error('Account is not active');
-    if (!pwdOk_(ix.P >= 0 ? v[r][ix.P] : '', pwd)) throw new Error('Invalid email or password');
-    const role = ix.R >= 0 ? String(v[r][ix.R]).trim().toUpperCase() || 'STAFF' : 'STAFF';
-    const user = { email, role, pages: pagesFor_(role, ix.A >= 0 ? v[r][ix.A] : '') };
-    const token = Utilities.getUuid();
-    CacheService.getScriptCache().put('S_' + token, JSON.stringify(user), 21600);
-    let boot = null; try { boot = { meta: meta_(user), dash: dash_(user) }; } catch (e) {}   // saves a 2nd round-trip
-    return { token, user, boot };
-  }
-  throw new Error('Invalid email or password');
+const lc_ = x => String(x == null ? '' : x).trim().toLowerCase();
+const isTrue_ = x => x === true || ['true', 'yes', '1', 'y'].indexOf(lc_(x)) >= 0;
+function accActive_(r) {
+  if (lc_(r.STATUS) !== 'active') return false;
+  const now = new Date();
+  if (r.VALID_FROM instanceof Date && now < r.VALID_FROM) return false;
+  if (r.VALID_TO instanceof Date) { const t = new Date(r.VALID_TO); t.setHours(23, 59, 59, 999); if (now > t) return false; }
+  return true;
 }
-function logout(token) { CacheService.getScriptCache().remove('S_' + token); return true; }
-function session_(token) {
-  const c = CacheService.getScriptCache();
-  const s = token && c.get('S_' + token);
-  if (!s) throw new Error('AUTH');
-  c.put('S_' + token, s, 21600);
-  const u = JSON.parse(s);
-  // admin changes (role / pages / inactive) apply immediately to logged-in users
-  const ov = c.get('U_' + u.email);
-  if (ov) { const o = JSON.parse(ov); if (o.status !== 'Active') { c.remove('S_' + token); throw new Error('AUTH'); } u.role = o.role; u.pages = pagesFor_(o.role, o.acc); }
-  else if (u.role === 'ADMIN') u.pages = allPages_();   // new pages appear for admins without re-login
-  return u;
-}
-function adminOnly_(u) { if (u.role !== 'ADMIN') throw new Error('Admin only'); }
-
-function pageCatalog_() {
-  const g = [{ name: 'General', pages: [{ k: 'DASH', t: 'Dashboard', fixed: true }, { k: 'FLOW', t: 'Process Flow' }] },
-    { name: 'Masters', pages: [{ k: 'M_PROD', t: 'Products' }, { k: 'M_VEND', t: 'Vendors' }, { k: 'M_CLIENT', t: 'Clients' }] },
-    { name: 'Entry', pages: Object.keys(FORMS).map(k => ({ k, t: FORMS[k].title })) }];
-  const names = { Indent: 'Indent & Sourcing', PO: 'Purchase Order', Receiving: 'Receiving & QC', Bill_Payment: 'Bill & Payment' };
-  Object.keys(names).forEach(tab => g.push({ name: names[tab], pages: allSteps_().filter(s => s.tab === tab).map(s => ({ k: s.key, t: 'Step ' + stepDisp_(s.step.no) + ' · ' + s.step.what })) }));
-  return g;
-}
-function usersList_() {
-  const { v, ix } = credSheet_();
-  const users = v.slice(1).filter(r => String(r[ix.E]).trim()).map(r => {
-    const role = String(r[ix.R] || 'STAFF').trim().toUpperCase() || 'STAFF';
-    return { email: String(r[ix.E]).trim().toLowerCase(), role, status: String(r[ix.S] || '').trim().toLowerCase() === 'active' ? 'Active' : 'Inactive',
-      hasPwd: String(r[ix.P] || '') !== '', pages: pagesFor_(role, r[ix.A]) };
+// Everyone who may use this system: [{ email, name, role: 'ADMIN' | 'STAFF', hasPwd }]  (from the hub sheets)
+function hubTeam_() {
+  const users = hubRows_('AUTH_USERS'), access = hubRows_('AUTH_USER_ACCESS'), roles = {};
+  hubRows_('AUTH_ROLES').forEach(r => { if (lc_(r.STATUS) !== 'inactive') roles[String(r.ROLE_ID).trim()] = r; });
+  const grant = {}; access.forEach(r => { if (String(r.SYSTEM_ID).trim() === HUB_SYSTEM && accActive_(r)) grant[lc_(r.EMAIL)] = String(r.ROLE_ID).trim(); });
+  const out = [];
+  users.forEach(u => {
+    const email = lc_(u.EMAIL); if (!email || lc_(u.STATUS) !== 'active') return;
+    const rid = grant[email], role = rid && roles[rid];
+    if (role) out.push({ email, name: String(u.FULL_NAME || '').trim(), hasPwd: String(u.PASSWORD || '') !== '',
+      role: (String(role.ROLE_CODE).trim().toUpperCase() === 'ADMIN' || isTrue_(role.IS_SYSTEM_ADMIN)) ? 'ADMIN' : 'STAFF' });   // the role given to this system decides
+    else if (isTrue_(u.IS_SUPER_ADMIN)) out.push({ email, name: String(u.FULL_NAME || '').trim(), hasPwd: String(u.PASSWORD || '') !== '', role: 'ADMIN' });   // same rule as the hub
   });
-  return { users, catalog: pageCatalog_(), roles: rolesList_(users) };
+  return out;
 }
-// roles: ADMIN (all menus) + any custom role names (labels). Kept in Script Properties + whatever is in the sheet.
+// { ok, role, name, acc } or { error }  — cached 60 s so every click does not re-read the hub
+function hubAccess_(email, fresh) {
+  email = lc_(email);
+  const c = CacheService.getScriptCache(), hit = !fresh && c.get('H_' + email);
+  if (hit) return JSON.parse(hit);
+  const t = hubTeam_().filter(x => x.email === email)[0], rec = accRec_(email);
+  let res;
+  if (!t) res = { error: 'You do not have access to Purchase FMS. Contact the administrator.' };
+  else if (rec && rec.status !== 'Active') res = { error: 'Your access to Purchase FMS is switched off. Contact the administrator.' };
+  else res = { ok: true, role: (rec && rec.role) || t.role, name: t.name, acc: rec ? rec.acc : '' };   // role set in Purchase wins over the hub role
+  c.put('H_' + email, JSON.stringify(res), 60);
+  return res;
+}
+
+// ---------- role / status / menus of each person (set in Users & Permissions) ----------
 const normRole_ = r => String(r || '').trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 30);
+function accSheet_() {
+  const ss = getSS_();
+  let sh = ss.getSheetByName(PAGE_ACC);
+  if (!sh) { sh = ss.insertSheet(PAGE_ACC); sh.appendRow(['EMAIL', 'ROLE', 'STATUS', 'ACCESS PAGES']); sh.setFrozenRows(1); }
+  if (String(sh.getRange(1, 2).getValue()).trim().toUpperCase() === 'ACCESS PAGES') {   // first (2-column) layout → add ROLE / STATUS
+    sh.insertColumnsAfter(1, 2); sh.getRange(1, 2, 1, 2).setValues([['ROLE', 'STATUS']]);
+    const n = sh.getLastRow() - 1; if (n > 0) sh.getRange(2, 2, n, 2).setValues(new Array(n).fill(['', 'Active']));
+  }
+  const v = sh.getDataRange().getValues();
+  return { sh, v, ix: { E: 0, R: 1, S: 2, A: 3 } };
+}
+const recOf_ = r => ({ role: normRole_(r[1]), status: lc_(r[2]) === 'inactive' ? 'Inactive' : 'Active', acc: String(r[3] || '') });
+function accRec_(email) {
+  email = lc_(email);
+  const c = CacheService.getScriptCache(), hit = c.get('R_' + email);
+  if (hit !== null) return hit === '-' ? null : JSON.parse(hit);
+  const { v } = accSheet_(); let rec = null;
+  for (let r = 1; r < v.length; r++) if (lc_(v[r][0]) === email) rec = recOf_(v[r]);
+  c.put('R_' + email, rec ? JSON.stringify(rec) : '-', 21600);
+  return rec;
+}
 function rolesList_(users) {
   let saved = []; try { saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('ROLES') || '[]'); } catch (e) {}
   const set = {}; ['ADMIN', 'STAFF'].concat(saved, (users || []).map(x => x.role)).forEach(r => { r = normRole_(r); if (r) set[r] = 1; });
@@ -115,66 +137,104 @@ function roleAdd_(p) {
   saved.push(r); pr.setProperty('ROLES', JSON.stringify(saved));
   return { roles: rolesList_(usersList_().users), key: r };
 }
-// save many users' role / status / menus in one go (permission matrix)
+
+// ---------- sign in ----------
+function newSession_(email, a) {
+  const user = { email, role: a.role, name: a.name || '', pages: pagesFor_(a.role, a.acc) };
+  const token = Utilities.getUuid();
+  CacheService.getScriptCache().put('S_' + token, JSON.stringify(user), 21600);
+  let boot = null; try { boot = { meta: meta_(user), dash: dash_(user) }; } catch (e) {}   // saves a 2nd round-trip
+  return { token, user, boot };
+}
+// own link: email + password (same password as in the hub's AUTH_USERS sheet) — access still comes from the hub
+function login(email, pwd) {
+  email = lc_(email);
+  const u = hubRows_('AUTH_USERS').filter(r => lc_(r.EMAIL) === email)[0];
+  if (!u || !pwdOk_(u.PASSWORD, pwd)) throw new Error('Invalid email or password');
+  if (lc_(u.STATUS) !== 'active') throw new Error('Account is not active');
+  const a = hubAccess_(email, true);
+  if (a.error) throw new Error(a.error);
+  return newSession_(email, a);
+}
+// opened from the Control Center: one-time token → signed in, no login page
+function ssoLogin(sso) {
+  sso = String(sso || '').trim();
+  if (!/^[A-Za-z0-9-]{20,64}$/.test(sso)) throw new Error('Invalid sign-in link. Please open Purchase FMS again from the Control Center.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let email;
+  try {
+    const sh = SpreadsheetApp.openById(HUB_SS_ID).getSheetByName('AUTH_SSO_TOKENS');
+    if (!sh) throw new Error('Sign-in service not ready');
+    const v = sh.getDataRange().getValues(); let row = -1;
+    for (let r = v.length - 1; r >= 1; r--) if (String(v[r][0]) === sso) { row = r; break; }
+    if (row < 0) throw new Error('Sign-in link not recognised. Please open Purchase FMS again from the Control Center.');
+    const x = v[row];
+    if (String(x[2]).trim() !== HUB_SYSTEM) throw new Error('This sign-in link is for another system.');
+    if (isTrue_(x[5])) throw new Error('This sign-in link was already used. Please open Purchase FMS again from the Control Center.');
+    if (x[4] instanceof Date && new Date() > x[4]) throw new Error('Sign-in link expired. Please open Purchase FMS again from the Control Center.');
+    sh.getRange(row + 1, 6).setValue(true);
+    email = lc_(x[1]);
+  } finally { lock.releaseLock(); }
+  const a = hubAccess_(email, true);
+  if (a.error) throw new Error(a.error);
+  return newSession_(email, a);
+}
+function logout(token) { CacheService.getScriptCache().remove('S_' + token); return true; }
+function session_(token) {
+  const c = CacheService.getScriptCache();
+  const s = token && c.get('S_' + token);
+  if (!s) throw new Error('AUTH');
+  c.put('S_' + token, s, 21600);
+  const u = JSON.parse(s);
+  // access changes made in the hub (removed / deactivated / role) and menu ticks apply immediately
+  let a; try { a = hubAccess_(u.email); } catch (e) { a = { ok: true, role: u.role, name: u.name }; }   // hub unreachable → keep the current session
+  if (a.error) { c.remove('S_' + token); throw new Error('AUTH'); }
+  u.role = a.role; u.name = a.name || u.name; u.pages = pagesFor_(a.role, a.acc);
+  return u;
+}
+function adminOnly_(u) { if (u.role !== 'ADMIN') throw new Error('Admin only'); }
+
+function pageCatalog_() {
+  const g = [{ name: 'General', pages: [{ k: 'DASH', t: 'Dashboard', fixed: true }, { k: 'FLOW', t: 'Process Flow' }] },
+    { name: 'Masters', pages: [{ k: 'M_PROD', t: 'Products' }, { k: 'M_VEND', t: 'Vendors' }, { k: 'M_CLIENT', t: 'Clients' }] },
+    { name: 'Entry', pages: Object.keys(FORMS).map(k => ({ k, t: FORMS[k].title })) }];
+  const names = { Indent: 'Indent & Sourcing', PO: 'Purchase Order', Receiving: 'Receiving & QC', Bill_Payment: 'Bill & Payment' };
+  Object.keys(names).forEach(tab => g.push({ name: names[tab], pages: allSteps_().filter(s => s.tab === tab).map(s => ({ k: s.key, t: 'Step ' + stepDisp_(s.step.no) + ' · ' + s.step.what })) }));
+  return g;
+}
+// Users & Permissions (admin): people come from the hub – here role, status and menus of each person are set
+function usersList_() {
+  const rec = {}; const { v } = accSheet_();
+  for (let r = 1; r < v.length; r++) rec[lc_(v[r][0])] = recOf_(v[r]);
+  const users = hubTeam_().map(t => {
+    const x = rec[t.email], role = (x && x.role) || t.role;
+    return { email: t.email, name: t.name, role, status: x ? x.status : 'Active', hasPwd: t.hasPwd, pages: pagesFor_(role, x ? x.acc : '') };
+  }).sort((a, b) => (a.role === 'ADMIN' ? 0 : 1) - (b.role === 'ADMIN' ? 0 : 1) || a.email.localeCompare(b.email));
+  return { users, catalog: pageCatalog_(), roles: rolesList_(users) };
+}
+// save role / status / menus of many people in one go (permission matrix)
 function usersBulk_(u, p) {
   const ch = p.changes || []; if (!ch.length) return usersList_();
-  const all = allPages_();
+  const all = allPages_(), team = {}; hubTeam_().forEach(t => { team[t.email] = t; });
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    const { sh, v, ix } = credSheet_();
-    if (ix.A < 0) { sh.getRange(1, v[0].length + 1).setValue('Access Pages'); ix.A = v[0].length; v.forEach(r => r.push('')); }
-    const at = {}; for (let r = 1; r < v.length; r++) at[String(v[r][ix.E]).trim().toLowerCase()] = r;
-    const ov = {};
+    const { sh, v } = accSheet_(), at = {};
+    for (let r = 1; r < v.length; r++) at[lc_(v[r][0])] = r;
+    const put = {}, drop = [];
     ch.forEach(c => {
-      const email = String(c.email || '').trim().toLowerCase(), r = at[email];
-      if (!r) throw new Error('User not found: ' + email);
+      const email = lc_(c.email);
+      if (!team[email]) throw new Error('User not found (add access in the Control Center first): ' + email);
       const role = normRole_(c.role) || 'STAFF', status = c.status === 'Inactive' ? 'Inactive' : 'Active';
       if (email === u.email && (role !== 'ADMIN' || status !== 'Active')) throw new Error('You cannot remove your own admin access or deactivate yourself');
       const acc = role === 'ADMIN' ? '' : (c.pages || []).map(x => String(x).toUpperCase()).filter(x => all.indexOf(x) >= 0 && x !== 'DASH').join(',');
-      v[r][ix.R] = role; v[r][ix.S] = status; v[r][ix.A] = acc; ov['U_' + email] = JSON.stringify({ role, status, acc });
+      const row = [email, role, status, acc];
+      if (at[email]) sh.getRange(at[email] + 1, 1, 1, 4).setValues([row]);
+      else { sh.appendRow(row); at[email] = sh.getLastRow() - 1; }
+      put['R_' + email] = JSON.stringify({ role, status, acc }); drop.push('H_' + email);
     });
-    const n = v.length - 1;
-    [ix.R, ix.S, ix.A].forEach(c => sh.getRange(2, c + 1, n, 1).setValues(v.slice(1).map(r => [r[c]])));
-    CacheService.getScriptCache().putAll(ov, 21600);   // live effect for logged-in users
+    const c = CacheService.getScriptCache();
+    c.putAll(put, 21600); c.removeAll(drop);   // live effect for logged-in users
     SpreadsheetApp.flush();
-    return usersList_();
-  } finally { lock.releaseLock(); }
-}
-function userSave_(u, p) {
-  const email = String(p.email || '').trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email');
-  const role = normRole_(p.role) || 'STAFF', status = p.status === 'Inactive' ? 'Inactive' : 'Active';
-  const all = allPages_(), acc = role === 'ADMIN' ? '' : (p.pages || []).map(x => String(x).toUpperCase()).filter(x => all.indexOf(x) >= 0 && x !== 'DASH').join(',');
-  const pwd = String(p.password || '');
-  if (pwd && pwd.length < 6) throw new Error('Password must be at least 6 characters');
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    const { sh, v, ix } = credSheet_();
-    if (ix.A < 0) { sh.getRange(1, v[0].length + 1).setValue('Access Pages'); ix.A = v[0].length; }
-    let row = -1; for (let r = 1; r < v.length; r++) if (String(v[r][ix.E]).trim().toLowerCase() === email) row = r;
-    if (p.isNew && row > 0) throw new Error('User ' + email + ' already exists');
-    if (!p.isNew && row < 0) throw new Error('User not found');
-    if (p.isNew && !pwd) throw new Error('Password is required for a new user');
-    if (email === u.email && (role !== 'ADMIN' || status !== 'Active')) throw new Error('You cannot remove your own admin access or deactivate yourself');
-    const width = Math.max(v[0].length, ix.A + 1), rec = row > 0 ? v[row].slice() : new Array(width).fill('');
-    while (rec.length < width) rec.push('');
-    rec[ix.E] = email; rec[ix.R] = role; rec[ix.S] = status; rec[ix.A] = acc;
-    if (pwd) rec[ix.P] = hashPwd_(pwd);
-    const r1 = row > 0 ? row + 1 : sh.getLastRow() + 1;
-    sh.getRange(r1, 1, 1, width).setValues([rec]);
-    CacheService.getScriptCache().put('U_' + email, JSON.stringify({ role, status, acc }), 21600);   // live effect for logged-in user
-    SpreadsheetApp.flush();
-    return Object.assign(usersList_(), { key: email });
-  } finally { lock.releaseLock(); }
-}
-function userDelete_(u, p) {
-  const email = String(p.email || '').trim().toLowerCase();
-  if (email === u.email) throw new Error('You cannot delete yourself');
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
-    const { sh, v, ix } = credSheet_();
-    for (let r = v.length - 1; r >= 1; r--) if (String(v[r][ix.E]).trim().toLowerCase() === email) sh.deleteRow(r + 1);
-    CacheService.getScriptCache().put('U_' + email, JSON.stringify({ role: 'STAFF', status: 'Inactive', acc: '' }), 21600);
     return usersList_();
   } finally { lock.releaseLock(); }
 }
@@ -264,10 +324,8 @@ function api(token, action, p) {
       case 'poCandidates': return ok_(poCandidates_());
       case 'poLines': return ok_(poLines_(p.poNo));
       case 'autoIndent': if (u.role !== 'ADMIN') throw new Error('Admin only'); return ok_(raiseIndentsCore_());
-      case 'saveUi': return ok_(uiSave_(u, p));
+      case 'saveUi': adminOnly_(u); return ok_(uiSave_(u, p));
       case 'users': adminOnly_(u); return ok_(usersList_());
-      case 'userSave': adminOnly_(u); return ok_(userSave_(u, p));
-      case 'userDelete': adminOnly_(u); return ok_(userDelete_(u, p));
       case 'usersBulk': adminOnly_(u); return ok_(usersBulk_(u, p));
       case 'roleAdd': adminOnly_(u); return ok_(roleAdd_(p));
       case 'masterList': allow_(u, MASTER_PAGE[p.type]); return ok_(masterList_(p.type));
@@ -1586,7 +1644,7 @@ function grnAuto_(u) {
 // give step S14 to every user who has QC (S9) ticked – run once by Repair
 function pagesAddAfter_(had, add) {
   try {
-    const { sh, v, ix } = credSheet_(); if (ix.A < 0) return;
+    const { sh, v, ix } = accSheet_();
     for (let r = 1; r < v.length; r++) {
       const L = String(v[r][ix.A] || '').split(/[,;\s]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
       if (L.indexOf(had) >= 0 && L.indexOf(add) < 0) { L.splice(L.indexOf(had) + 1, 0, add); sh.getRange(r + 1, ix.A + 1).setValue(L.join(',')); }

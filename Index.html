@@ -311,11 +311,11 @@ table.pmt{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:1
 .pn{display:block;font-size:10px;color:var(--mut);font-weight:600}
 .pmt .c0,.pmt .c1,.pmt .c2,.pmt .c3,.pmt .c4{position:sticky;z-index:1}
 .pmt thead .c0,.pmt thead .c1,.pmt thead .c2,.pmt thead .c3,.pmt thead .c4{z-index:3;vertical-align:middle}
-.pmt .c0{left:0;width:66px;min-width:66px;max-width:66px;text-align:center;padding:6px 3px}.pmt td.c0 .ib{width:26px;margin:0 1px}
-.pmt .c1{left:66px;width:168px;min-width:168px;max-width:168px}
-.pmt .c2{left:234px;width:104px;min-width:104px;max-width:104px;padding:6px 6px}
-.pmt .c3{left:338px;width:62px;min-width:62px;max-width:62px;text-align:center;padding:6px 4px}
-.pmt .c4{left:400px;width:40px;min-width:40px;max-width:40px;padding:6px 4px;text-align:center;border-right:2px solid #d5dbe6;box-shadow:3px 0 4px -2px rgba(0,0,0,.08)}
+.pmt .c0{left:0;width:8px;min-width:8px;max-width:8px;text-align:center;padding:6px 3px}.pmt td.c0 .ib{width:26px;margin:0 1px}.pmt .rtxt{font-size:12px;color:var(--nav)}
+.pmt .c1{left:8px;width:168px;min-width:168px;max-width:168px}
+.pmt .c2{left:176px;width:104px;min-width:104px;max-width:104px;padding:6px 6px}
+.pmt .c3{left:280px;width:62px;min-width:62px;max-width:62px;text-align:center;padding:6px 4px}
+.pmt .c4{left:342px;width:40px;min-width:40px;max-width:40px;padding:6px 4px;text-align:center;border-right:2px solid #d5dbe6;box-shadow:3px 0 4px -2px rgba(0,0,0,.08)}
 .pmt td.pc{text-align:center}
 .pmt input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);cursor:pointer;vertical-align:middle}
 .pmt input[type=checkbox]:disabled{cursor:not-allowed}
@@ -503,6 +503,7 @@ td.refc{white-space:nowrap;max-width:none}td.refc .ino{font-weight:700;color:var
 .rinh{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
 </style></head>
 <body>
+<script>window.SSO=<?!= JSON.stringify(sso) ?>;</script>
 <div id="bar"></div>
 <div id="login">
   <div class="lcard">
@@ -583,6 +584,7 @@ $('lf').onsubmit=function(ev){ev.preventDefault();$('lerr').textContent='';$('lb
 };
 function doLogout(expired){if(S.token&&!expired)google.script.run.logout(S.token);S.token=null;ss('fms_t',null);
   $('app').classList.add('hidden');$('login').classList.remove('hidden');$('lb').disabled=false;$('lb').textContent='Sign in';$('lp').value='';
+  if(S.hub){$('lf').style.display='none';$('lerr').textContent=expired?'Session expired. Please open Purchase FMS again from the Control Center.':'Signed out.';return}
   if(expired)$('lerr').textContent='Session expired. Please sign in again.'}
 $('lo').onclick=function(){doLogout(false)};
 
@@ -600,7 +602,7 @@ function boot(b){
     buildNav();go(ls('fms_pg')&&can(ls('fms_pg'))?ls('fms_pg'):'DASH');
   })(b.meta);
 }
-function can(k){if(k==='USERS')return !!(S.meta&&S.meta.user.role==='ADMIN');if(k==='MST')return !!(S.meta&&Object.keys(MST).some(function(x){return S.meta.user.pages.indexOf(x)>=0}));return S.meta&&(k==='SET'||S.meta.user.pages.indexOf(k)>=0)}
+function can(k){if(k==='USERS'||k==='SET')return !!(S.meta&&S.meta.user.role==='ADMIN');if(k==='MST')return !!(S.meta&&Object.keys(MST).some(function(x){return S.meta.user.pages.indexOf(x)>=0}));return S.meta&&S.meta.user.pages.indexOf(k)>=0}
 
 /* ---------- nav ---------- */
 if(ls('fms_col')==='1')document.body.classList.add('col');
@@ -634,7 +636,7 @@ function buildNav(){
     h+='<div class="sec">'+esc(g.name)+'</div>';
     st.forEach(function(s){h+=ni(s.key,svg('<circle cx="12" cy="12" r="3.5"/>'),s.what,true)});
   });
-  h+='<div class="sec">System</div>'+(m.user.role==='ADMIN'?ni('USERS',svg(IC.USERS),'Users & Permissions'):'')+ni('SET',svg(IC.GEAR),'Settings');
+  h+='<div class="sec">System</div>'+(m.user.role==='ADMIN'?ni('USERS',svg(IC.USERS),'Users & Permissions'):'')+(m.user.role==='ADMIN'?ni('SET',svg(IC.GEAR),'Settings'):'');
   $('nav').innerHTML=h;
   [].forEach.call($('nav').querySelectorAll('.ni[data-k]'),function(el){el.onclick=function(){go(el.dataset.k);document.body.classList.remove('mo')}});
   paintBadges();
@@ -902,18 +904,17 @@ function roleInline(sel,done){
   inp.onkeydown=function(e){if(e.key==='Enter')add();if(e.key==='Escape')end(null)};
 }
 function showUsers(){
-  $('ttl').textContent='Users & Permissions';$('sub').textContent='Tick a box to give a menu, untick to hide it \u2013 then Save';
+  $('ttl').textContent='Users & Permissions';$('sub').textContent='Set role, status and menus for each person \u2013 then Save. People are added / removed in the Control Center.';
   S.udraft={};
   $('view').innerHTML='<div class="pm"><div class="pmbar">'+
     '<div class="msrch"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="uq" placeholder="Search user or role\u2026" autocomplete="off"></div>'+
     '<select id="urf" class="pmf"><option value="">All roles</option></select>'+
     '<div class="sp"></div><span class="pmchg hidden" id="uchg"></span>'+
     '<button class="btn ghost sm hidden" id="udis">Discard</button><button class="btn mbtn hidden" id="usave"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg> Save changes</button>'+
-    '<button class="btn sec2" id="uadd"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Add User</button></div>'+
+    '</div>'+
     '<div class="pmw" id="utw"><div class="empty">Loading\u2026</div></div>'+
     '<div class="pmft"><span><i class="lg chg"></i>Changed, not saved</span><span><i class="lg adm"></i>Admin \u2013 all menus</span><span>Click a menu name to tick / untick it for everyone shown</span><span class="sp"></span><span id="ufoot"></span></div></div>';
   $('uq').oninput=$('urf').onchange=function(){renderUsers()};
-  $('uadd').onclick=function(){userAdd()};
   $('udis').onclick=function(){S.udraft={};renderUsers()};
   $('usave').onclick=uSaveAll;
   call('users').then(function(d){uLoad(d);renderUsers()});
@@ -933,7 +934,7 @@ function renderUsers(focus){
   uClean();
   var me=S.meta.user.email,keys=uAllKeys(),L=uShown(),sx=$('utw').querySelector('.pmt')?[$('utw').scrollLeft,$('utw').scrollTop]:null;
   if(focus){var fi=-1;L.forEach(function(u,i){if(u.email===focus)fi=i});if(fi>0)L.unshift(L.splice(fi,1)[0])}
-  var h1='<tr><th class="c0" rowspan="2">Actions</th><th class="c1" rowspan="2">User</th><th class="c2" rowspan="2">Role</th><th class="c3" rowspan="2"><span class="sth">Active /<br>Inactive</span></th><th class="c4" rowspan="2" title="Tick / untick every menu for that user">All</th>',h2='<tr>';
+  var h1='<tr><th class="c0" rowspan="2"></th><th class="c1" rowspan="2">User</th><th class="c2" rowspan="2">Role</th><th class="c3" rowspan="2"><span class="sth">Active /<br>Inactive</span></th><th class="c4" rowspan="2" title="Tick / untick every menu for that user">All</th>',h2='<tr>';
   S.ucat.forEach(function(g,gi){
     h1+='<th class="pgh g'+(gi%2)+'" colspan="'+g.pages.length+'">'+esc(g.name)+'</th>';
     g.pages.forEach(function(p,pi){
@@ -944,9 +945,8 @@ function renderUsers(focus){
     var c=uCur(u),adm=c.role==='ADMIN',self=u.email===me,dr=!!S.udraft[u.email];
     var n=keys.filter(function(k){return uHas(c,k)}).length;
     var t='<tr data-key="'+esc(u.email)+'" class="'+(adm?'adm':'')+(c.status!=='Active'?' off':'')+(dr?' dirty':'')+'">'+
-      '<td class="c0"><button class="ib" data-pw="'+esc(u.email)+'" title="Set new password"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></button>'+
-        (self?'':'<button class="ib r" data-del="'+esc(u.email)+'" title="Delete user"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>')+'</td>'+
-      '<td class="c1"><div class="uu"><span class="uav">'+esc(u.email.charAt(0).toUpperCase())+'</span><div class="un"><b title="'+esc(u.email)+'">'+esc(u.email.split('@')[0])+'</b>'+(self?' <span class="you">you</span>':'')+'<small>'+esc('@'+u.email.split('@')[1])+'</small>'+(u.hasPwd?'':'<small class="merr">No password</small>')+'</div></div></td>'+
+      '<td class="c0"></td>'+
+      '<td class="c1"><div class="uu"><span class="uav">'+esc(u.email.charAt(0).toUpperCase())+'</span><div class="un"><b title="'+esc(u.email)+'">'+esc(u.email.split('@')[0])+'</b>'+(self?' <span class="you">you</span>':'')+'<small>'+esc('@'+u.email.split('@')[1])+'</small>'+'</div></div></td>'+
       '<td class="c2'+(c.role!==u.role?' chg':'')+'"><select class="rsel" data-role="'+esc(u.email)+'"'+(self?' disabled title="You cannot change your own role"':'')+'>'+rOpts(c.role)+'</select></td>'+
       '<td class="c3'+(c.status!==u.status?' chg':'')+'"><button class="tgl'+(c.status==='Active'?' on':'')+'" data-st="'+esc(u.email)+'"'+(self?' disabled':'')+' title="'+(c.status==='Active'?'Active \u2013 click to deactivate':'Inactive \u2013 click to activate')+'"></button></td>'+
       '<td class="c4"><input type="checkbox" data-all="'+esc(u.email)+'"'+(n===keys.length?' checked':'')+(adm?' disabled':'')+'><span class="pn">'+n+'</span></td>';
@@ -971,9 +971,7 @@ function renderUsers(focus){
     if(b.dataset.col){var k=b.dataset.col,sh=uShown().filter(function(x){return uCur(x).role!=='ADMIN'}),all=sh.length&&sh.every(function(x){return uHas(uCur(x),k)});
       sh.forEach(function(x){uSet(x,k,!all)});renderUsers();return}
     if(b.dataset.st){u=uFind(b.dataset.st);var d=uEdit(u);d.status=d.status==='Active'?'Inactive':'Active';renderUsers();return}
-    if(b.dataset.pw){userPwd(uFind(b.dataset.pw));return}
-    if(b.dataset.del){var em=b.dataset.del;if(!confirm('Delete user '+em+'?\nThis removes the login from the Credentials sheet.'))return;
-      call('userDelete',{email:em}).then(function(d){delete S.udraft[em];uLoad(d);renderUsers();toast(em+' deleted','s')})}};
+    };
   if(focus){var tr=W.querySelector('tr[data-key="'+focus+'"]');if(tr){tr.classList.add('mflash');W.scrollTop=0}}
 }
 function uFind(e){return S.users.filter(function(u){return u.email===e})[0]}
@@ -986,47 +984,6 @@ function uSaveAll(){
     e.forEach(function(x){var tr=$('utw').querySelector('tr[data-key="'+x+'"]');if(tr)tr.classList.add('mflash')});
     toast('Saved permissions for '+e.length+' user'+(e.length>1?'s':''),'s')}).catch(function(){b.disabled=false;b.lastChild.textContent=' Save changes'});
 }
-function userPwd(u){
-  $('ov').innerHTML='<div class="md"><div class="mh"><b>Set new password</b><button class="x" id="mx">\u2715</button></div><div class="mb">'+
-    '<div class="pwu"><span class="uav">'+esc(u.email.charAt(0).toUpperCase())+'</span><div><b>'+esc(u.email)+'</b><small>'+esc(rName(u.role))+' \u00b7 '+u.status+'</small></div></div>'+
-    '<div class="mfd"><label>New Password <i>*</i></label><div class="upw"><input id="u_pw" type="password" placeholder="Min 6 characters" autocomplete="new-password"><button class="ib" id="u_pe" type="button" title="Show / hide">\ud83d\udc41</button></div></div>'+
-    '<p class="hint">Passwords are stored encrypted (hashed) and are never shown.</p></div>'+
-    '<div class="mf"><span class="mmsg" id="umsg" style="margin-right:auto"></span><button class="btn sec2" id="mc">Cancel</button><button class="btn mbtn" id="usv">Update Password</button></div></div>';
-  $('ov').classList.remove('hidden');$('mx').onclick=$('mc').onclick=closeMd;$('u_pw').focus();
-  $('u_pe').onclick=function(){var p=$('u_pw');p.type=p.type==='password'?'text':'password'};
-  $('usv').onclick=function(){var pw=$('u_pw').value,m=$('umsg'),b=this;m.className='mmsg e';
-    if(pw.length<6){m.textContent='Password must be at least 6 characters';return}
-    b.disabled=true;m.className='mmsg';m.textContent='Saving\u2026';
-    call('userSave',{email:u.email,password:pw,role:u.role,status:u.status,pages:u.pages}).then(function(d){uLoad(d);closeMd();renderUsers(u.email);toast('Password updated for '+u.email,'s')})
-      .catch(function(x){b.disabled=false;m.className='mmsg e';m.textContent=String(x.message||x)})};
-}
-function userAdd(){
-  var status='Active';
-  $('ov').innerHTML='<div class="md"><div class="mh"><b>Add New User</b><button class="x" id="mx">\u2715</button></div><div class="mb"><div class="mg" style="margin-top:0">'+
-    '<div class="mfd" style="grid-column:span 12"><label>Email <i>*</i></label><input id="u_em" type="email" placeholder="name@vivekindustries.biz"></div>'+
-    '<div class="mfd" style="grid-column:span 7"><label>Password <i>*</i></label><div class="upw"><input id="u_pw" type="password" placeholder="Min 6 characters" autocomplete="new-password"><button class="ib" id="u_pe" type="button" title="Show / hide">\ud83d\udc41</button></div></div>'+
-    '<div class="mfd" style="grid-column:span 5"><label>Status</label><div style="display:flex;align-items:center;gap:8px;height:34px"><button class="tgl on" id="u_st"></button><span class="ust g" id="u_stt">Active</span></div></div>'+
-    '<div class="mfd" style="grid-column:span 6"><label>Role</label><div><select id="u_rl">'+rOpts('STAFF')+'</select></div></div>'+
-    '<div class="mfd" style="grid-column:span 6"><label>Copy menu access from</label><select id="u_cp"><option value="">\u2014 Dashboard + Process Flow \u2014</option>'+S.users.map(function(x){return '<option value="'+esc(x.email)+'">'+esc(x.email)+' ('+esc(rName(x.role))+')</option>'}).join('')+'</select></div>'+
-    '</div><p class="hint">After adding, fine-tune this user\u2019s menus in the table.</p></div>'+
-    '<div class="mf"><span class="mmsg" id="umsg" style="margin-right:auto"></span><button class="btn sec2" id="mc">Cancel</button><button class="btn mbtn" id="usv">Add User</button></div></div>';
-  $('ov').classList.remove('hidden');$('mx').onclick=$('mc').onclick=closeMd;$('u_em').focus();
-  $('u_pe').onclick=function(){var p=$('u_pw');p.type=p.type==='password'?'text':'password'};
-  $('u_st').onclick=function(){status=status==='Active'?'Inactive':'Active';this.classList.toggle('on',status==='Active');$('u_stt').textContent=status;$('u_stt').className='ust '+(status==='Active'?'g':'r')};
-  var rl=$('u_rl'),last='STAFF';
-  rl.onchange=function(){if(rl.value!=='__new'){last=rl.value;return}rl.value=last;roleInline(rl,function(r){if(r){rl.innerHTML=rOpts(r);last=r}})};
-  $('usv').onclick=function(){
-    var e=$('u_em').value.trim().toLowerCase(),pw=$('u_pw').value,m=$('umsg'),b=this;m.className='mmsg e';
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){m.textContent='Enter a valid email';return}
-    if(uFind(e)){m.textContent='User already exists';return}
-    if(pw.length<6){m.textContent='Password must be at least 6 characters';return}
-    var src=uFind($('u_cp').value),pages=src?(src.role==='ADMIN'?uAllKeys():src.pages):['DASH','FLOW'];
-    b.disabled=true;m.className='mmsg';m.textContent='Saving\u2026';
-    call('userSave',{isNew:true,email:e,password:pw,role:last,status:status,pages:pages}).then(function(d){uLoad(d);closeMd();$('uq').value='';$('urf').value='';renderUsers(d.key);toast('User added: '+d.key,'s')})
-      .catch(function(x){b.disabled=false;m.className='mmsg e';m.textContent=String(x.message||x)});
-  };
-}
-
 /* ---------- dashboard ---------- */
 function showDash(){
   $('ttl').textContent='Dashboard';$('sub').textContent='Purchase flow status';
@@ -2394,6 +2351,16 @@ function saveForm(f){
 }
 
 /* ---------- boot ---------- */
-(function(){var t=ss('fms_t');if(t){S.token=t;start()}else{$('le').focus()}})();
+(function(){
+  var t=ss('fms_t'),sso=window.SSO||'';
+  if(sso){   /* opened from the Control Center: no login page, no logout button */
+    S.hub=true;$('lo').style.display='none';$('lf').style.display='none';$('lerr').style.color='#555';$('lerr').textContent='Signing you in from the Control Center\u2026';
+    if(t&&ss('fms_sso')===sso){S.token=t;start();return}   /* page reload inside the same visit */
+    ss('fms_t',null);
+    google.script.run.withSuccessHandler(function(r){S.token=r.token;ss('fms_t',r.token);ss('fms_sso',sso);if(r.boot)boot(r.boot);else start()})
+      .withFailureHandler(function(e){$('lerr').style.color='';$('lerr').textContent=e.message||String(e)}).ssoLogin(sso);
+    return}
+  if(t){S.token=t;start()}else{$('le').focus()}
+})();
 </script>
 </body></html>

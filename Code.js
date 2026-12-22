@@ -1,4 +1,3 @@
-
 const SS_ID = '1WLmO2i_IC-ZFriB9porYnNKnrtMZub_qCiFyQTkWSi4';
 const HDR_ROW = 7, DATA_ROW = 8, LAST_ROW = 1000;
 const DT_FMT = 'dd/MM/yyyy HH:mm:ss', D_FMT = 'dd/MM/yyyy', DUR_FMT = '[h]:mm:ss', NUM_FMT = 'General';   // plain numbers (no time format); values are rounded in formulas
@@ -27,7 +26,8 @@ const TABS = [
   {
     name: 'Indent',
     blocks: [
-      { type: 'input', title: 'Step-0', what: 'Indent Raise (IMS)', who: 'IMS (Automatic)',
+      {
+        type: 'input', title: 'Step-0', what: 'Indent Raise (IMS)', who: 'IMS (Automatic)',
         how: 'IMS raises indent when stock goes below reorder level. One row per item.',
         cols: [
           { key: 'TS', label: 'Timestamp', fmt: DT_FMT },
@@ -41,16 +41,22 @@ const TABS = [
           { key: 'ENTRY_BY', label: 'Entered By' },
           { key: 'SPARE_2', label: 'Spare 2', spare: true },
           { key: 'SPARE_3', label: 'Spare 3', spare: true },
-        ] },
-      { type: 'step', no: 1, what: 'Indent Approval', who: 'Vivek', how: 'Vivek approves the indent',
+        ]
+      },
+      {
+        type: 'step', no: 1, what: 'Indent Approval', who: 'Vivek', how: 'Vivek approves the indent',
         tatHrs: 4, trigger: 'TS', status: ['Approved', 'Rejected', 'Hold'],
-        extras: [{ key: 'APPR_QTY', label: 'Approved Qty' }] },
+        extras: [{ key: 'APPR_QTY', label: 'Approved Qty' }]
+      },
       // Step-2 (shown as 2): select up to 3 vendors → one PDF per vendor → WhatsApp to each (web app). Done when every vendor is sent.
-      { type: 'step', no: 13, what: 'Vendor Selection & RFQ Sent', who: 'Purchase', how: 'Select 3 vendors in the web app – PDF of items + WhatsApp to each vendor. Done when all are sent.',
+      {
+        type: 'step', no: 13, what: 'Vendor Selection & RFQ Sent', who: 'Purchase', how: 'Select 3 vendors in the web app – PDF of items + WhatsApp to each vendor. Done when all are sent.',
         tatHrs: 2, trigger: 'S1_ACTUAL', gate: { key: 'S1_STATUS', values: ['Approved'] }, status: ['Done'],
         extras: [{ key: 'INQ_NO', label: 'Inquiry No', auto: true }, { key: 'RFQ_VENDORS', label: 'Vendors (selected)', auto: true },
-          { key: 'RFQ_PDFS', label: 'PDF Links', auto: true }, { key: 'RFQ_WA', label: 'WhatsApp Sent (vendor-wise)', auto: true }] },
-      { type: 'step', no: 3, what: 'Quotes Compared', who: 'Purchase', how: 'Best rate (L1 from Quotation tab) vs last Tally rate',
+        { key: 'RFQ_PDFS', label: 'PDF Links', auto: true }, { key: 'RFQ_WA', label: 'WhatsApp Sent (vendor-wise)', auto: true }]
+      },
+      {
+        type: 'step', no: 3, what: 'Quotes Compared', who: 'Purchase', how: 'Best rate (L1 from Quotation tab) vs last Tally rate',
         tatHrs: 24, trigger: 'S13_ACTUAL', gate: { key: 'S13_STATUS', values: ['Done'] }, status: ['Done'],
         extras: [
           { key: 'N_QUOTES', label: 'No. of Quotes', auto: true },
@@ -60,8 +66,10 @@ const TABS = [
           { key: 'LAST_VENDOR', label: 'Last Vendor (Stock Ledger)', auto: true },
           { key: 'SEL_VENDOR', label: 'Selected Vendor', list: 'VENDORS' },
           { key: 'SEL_RATE', label: 'Selected Rate' },
-        ] },
-      { type: 'step', no: 4, what: 'Vendor & Rate Approval', who: 'Vivek', how: 'Vivek approves the vendor and final (negotiated) rate per item, or sends it back for re-quote',
+        ]
+      },
+      {
+        type: 'step', no: 4, what: 'Vendor & Rate Approval', who: 'Vivek', how: 'Vivek approves the vendor and final (negotiated) rate per item, or sends it back for re-quote',
         tatHrs: 4, trigger: 'S3_ACTUAL', status: ['Approved', 'Rejected', 'Hold'],
         extras: [
           { key: 'APR_VENDOR', label: 'Approved Vendor', list: 'VENDORS' },
@@ -70,7 +78,8 @@ const TABS = [
           { key: 'APR_REMARK', label: 'Approval Remarks' },
           { key: 'PO_QTY_RAISED', label: 'PO Qty Raised', fmt: NUM_FMT, auto: true },
           { key: 'BAL_PO', label: 'Balance Qty for PO', fmt: NUM_FMT, auto: true },
-        ] },
+        ]
+      },
     ],
   },
 
@@ -78,7 +87,8 @@ const TABS = [
   {
     name: 'Quotation',
     blocks: [
-      { type: 'input', title: 'Quotation Entry', what: 'Supplier Rates', who: 'Purchase',
+      {
+        type: 'input', title: 'Quotation Entry', what: 'Supplier Rates', who: 'Purchase',
         how: 'One row per supplier per item. L1 is marked automatically and shown in Indent tab.',
         cols: [
           { key: 'TS', label: 'Timestamp', fmt: DT_FMT },
@@ -101,7 +111,8 @@ const TABS = [
           { key: 'IS_L1', label: 'L1?', auto: true },
           { key: 'ENTRY_BY', label: 'Entered By' },
           { key: 'SPARE_1', label: 'Spare 1', spare: true },
-        ] },
+        ]
+      },
     ],
   },
 
@@ -109,7 +120,8 @@ const TABS = [
   {
     name: 'PO',
     blocks: [
-      { type: 'input', title: 'PO Entry', what: 'PO Lines', who: 'Purchase',
+      {
+        type: 'input', title: 'PO Entry', what: 'PO Lines', who: 'Purchase',
         how: 'One row per item of a PO. One PO can have many rows / many indents.',
         cols: [
           { key: 'TS', label: 'Timestamp', fmt: DT_FMT },
@@ -129,23 +141,31 @@ const TABS = [
           { key: 'ENTRY_BY', label: 'Entered By' },
           { key: 'SPARE_3', label: 'Spare 3', spare: true },
           { key: 'SPARE_4', label: 'Spare 4', spare: true },
-        ] },
-      { type: 'step', no: 5, what: 'PO Made & Sent', who: 'Purchase', how: 'PO created from approved vendor & rate, PDF sent on WhatsApp and Gmail (TAT from vendor approval)',
+        ]
+      },
+      {
+        type: 'step', no: 5, what: 'PO Made & Sent', who: 'Purchase', how: 'PO created from approved vendor & rate, PDF sent on WhatsApp and Gmail (TAT from vendor approval)',
         tatHrs: 4, trigger: 'VEND_APPR_AT', status: ['Done'],
         extras: [{ key: 'SENT_VIA', label: 'Sent Via', auto: true },
-                 { key: 'PO_PDF', label: 'PO PDF Link', auto: true },
-                 { key: 'PO_WA', label: 'WhatsApp Sent', auto: true },
-                 { key: 'PO_MAIL', label: 'Gmail Sent', auto: true }] },
-      { type: 'step', no: 6, what: 'Vendor Accepts PO', who: 'Vendor (Auto reminders)', how: 'Automatic reminders till vendor accepts',
-        tatHrs: 24, trigger: 'S5_ACTUAL', status: ['Accepted', 'Rejected'] },
-      { type: 'step', no: 7, what: 'Dispatch Follow-up', who: 'Purchase', how: 'Keep following up till the material is received (closes automatically when the PO line is fully received)',
+        { key: 'PO_PDF', label: 'PO PDF Link', auto: true },
+        { key: 'PO_WA', label: 'WhatsApp Sent', auto: true },
+        { key: 'PO_MAIL', label: 'Gmail Sent', auto: true }]
+      },
+      {
+        type: 'step', no: 6, what: 'Vendor Accepts PO', who: 'Vendor (Auto reminders)', how: 'Automatic reminders till vendor accepts',
+        tatHrs: 24, trigger: 'S5_ACTUAL', status: ['Accepted', 'Rejected']
+      },
+      {
+        type: 'step', no: 7, what: 'Dispatch Follow-up', who: 'Purchase', how: 'Keep following up till the material is received (closes automatically when the PO line is fully received)',
         tatHrs: 48, trigger: 'S6_ACTUAL', gate: { key: 'S6_STATUS', values: ['Accepted'] }, dateKey: 'DELIVERY', sign: '-', status: ['Done'],
         extras: [{ key: 'EXP_DISPATCH', label: 'Expected Dispatch Date', fmt: D_FMT, date: true, auto: true },
-                 { key: 'NEXT_FUP', label: 'Next Follow-up', fmt: D_FMT, date: true, auto: true },
-                 { key: 'FUP_CNT', label: 'Follow-ups', fmt: NUM_FMT, auto: true },
-                 { key: 'LAST_FUP', label: 'Last Follow-up', fmt: DT_FMT, auto: true },
-                 { key: 'FOLLOW_RMK', label: 'Follow-up History', auto: true }] },
-      { type: 'input', title: 'Receiving Summary', what: 'Auto from Receiving tab', who: 'Automatic',
+        { key: 'NEXT_FUP', label: 'Next Follow-up', fmt: D_FMT, date: true, auto: true },
+        { key: 'FUP_CNT', label: 'Follow-ups', fmt: NUM_FMT, auto: true },
+        { key: 'LAST_FUP', label: 'Last Follow-up', fmt: DT_FMT, auto: true },
+        { key: 'FOLLOW_RMK', label: 'Follow-up History', auto: true }]
+      },
+      {
+        type: 'input', title: 'Receiving Summary', what: 'Auto from Receiving tab', who: 'Automatic',
         how: 'Partial receipts add up here. Pending 0 = Closed.',
         cols: [
           { key: 'RECD_QTY', label: 'Received Qty', auto: true },
@@ -154,7 +174,8 @@ const TABS = [
           { key: 'PENDING', label: 'Pending Qty', auto: true },
           { key: 'LINE_STATUS', label: 'PO Line Status', auto: true },
           { key: 'SHORT_RMK', label: 'Shortfall Reason', auto: true },
-        ] },
+        ]
+      },
     ],
   },
 
@@ -162,7 +183,8 @@ const TABS = [
   {
     name: 'Receiving',
     blocks: [
-      { type: 'input', title: 'Receipt Entry', what: 'Material Receiving (partial allowed)', who: 'Store / Gate',
+      {
+        type: 'input', title: 'Receipt Entry', what: 'Material Receiving (partial allowed)', who: 'Store / Gate',
         how: 'One row per item per receipt. Same PO line can come in many rows.',
         cols: [
           { key: 'TS', label: 'Timestamp (Gate In)', fmt: DT_FMT },
@@ -180,25 +202,34 @@ const TABS = [
           { key: 'SPARE_2', label: 'Spare 2', spare: true },
           { key: 'SPARE_3', label: 'Spare 3', spare: true },
           { key: 'SPARE_4', label: 'Spare 4', spare: true },
-        ] },
-      { type: 'step', no: 8, what: 'Material Received (GRN)', who: 'Srinivas', how: 'GRN No is given automatically when the material is received in the app',
+        ]
+      },
+      {
+        type: 'step', no: 8, what: 'Material Received (GRN)', who: 'Srinivas', how: 'GRN No is given automatically when the material is received in the app',
         tatHrs: 2, trigger: 'TS', status: ['Done'],
-        extras: [{ key: 'GRN_NO', label: 'GRN No' }] },
-      { type: 'step', no: 9, what: 'Quantity & Quality Check', who: 'Accounts', how: 'Item wise: accept / reject qty with reason + photo. Pass, Partial or Fail is set automatically',
+        extras: [{ key: 'GRN_NO', label: 'GRN No' }]
+      },
+      {
+        type: 'step', no: 9, what: 'Quantity & Quality Check', who: 'Accounts', how: 'Item wise: accept / reject qty with reason + photo. Pass, Partial or Fail is set automatically',
         tatHrs: 4, trigger: 'S8_ACTUAL', status: ['Pass', 'Partial', 'Fail'],
         extras: [{ key: 'PASS_QTY', label: 'Passed Qty', fmt: NUM_FMT, auto: true }, { key: 'REJ_QTY', label: 'Rejected Qty', fmt: NUM_FMT, auto: true },
-                 { key: 'REJ_REASON', label: 'Rejection Reason', auto: true }, { key: 'REJ_PHOTO', label: 'Rejection Photo / File', auto: true }] },
-      { type: 'step', no: 14, what: 'Goods Return & Debit Note', who: 'Purchase / Accounts', how: 'Rejected qty goes back to the vendor with a debit note (PDF on WhatsApp / Gmail)',
+        { key: 'REJ_REASON', label: 'Rejection Reason', auto: true }, { key: 'REJ_PHOTO', label: 'Rejection Photo / File', auto: true }]
+      },
+      {
+        type: 'step', no: 14, what: 'Goods Return & Debit Note', who: 'Purchase / Accounts', how: 'Rejected qty goes back to the vendor with a debit note (PDF on WhatsApp / Gmail)',
         tatHrs: 24, trigger: 'S9_ACTUAL', gate: { key: 'S9_STATUS', values: ['Partial', 'Fail'] }, status: ['Done'],
         extras: [{ key: 'RET_DATE', label: 'Return Date', fmt: D_FMT, date: true, auto: true },
-                 { key: 'RET_VEHICLE', label: 'Transport / Vehicle / LR No', auto: true },
-                 { key: 'DN_NO', label: 'Debit Note No', auto: true },
-                 { key: 'DN_AMT', label: 'Debit Note Amount', fmt: NUM_FMT, auto: true },
-                 { key: 'DN_PDF', label: 'Debit Note PDF', auto: true },
-                 { key: 'DN_SENT', label: 'DN Sent Via', auto: true }] },
-      { type: 'step', no: 10, what: 'Stock-in to IMS', who: 'Store', how: 'Push the QC-passed qty to IMS stock + stock ledger',
+        { key: 'RET_VEHICLE', label: 'Transport / Vehicle / LR No', auto: true },
+        { key: 'DN_NO', label: 'Debit Note No', auto: true },
+        { key: 'DN_AMT', label: 'Debit Note Amount', fmt: NUM_FMT, auto: true },
+        { key: 'DN_PDF', label: 'Debit Note PDF', auto: true },
+        { key: 'DN_SENT', label: 'DN Sent Via', auto: true }]
+      },
+      {
+        type: 'step', no: 10, what: 'Stock-in to IMS', who: 'Store', how: 'Push the QC-passed qty to IMS stock + stock ledger',
         tatHrs: 2, trigger: 'S9_ACTUAL', gate: { key: 'S9_STATUS', values: ['Pass', 'Partial'] }, status: ['Done'],
-        extras: [{ key: 'STOCKIN_QTY', label: 'Qty Added to IMS', fmt: NUM_FMT, auto: true }] },
+        extras: [{ key: 'STOCKIN_QTY', label: 'Qty Added to IMS', fmt: NUM_FMT, auto: true }]
+      },
     ],
   },
 
@@ -206,7 +237,8 @@ const TABS = [
   {
     name: 'Bill_Payment',
     blocks: [
-      { type: 'input', title: 'Invoice Entry', what: 'Vendor Bill', who: 'Accounts',
+      {
+        type: 'input', title: 'Invoice Entry', what: 'Vendor Bill', who: 'Accounts',
         how: 'One row per vendor invoice. Step-11 starts when all receipt lines of the invoice are checked / stocked-in.',
         cols: [
           { key: 'TS', label: 'Timestamp', fmt: DT_FMT },
@@ -224,13 +256,18 @@ const TABS = [
           { key: 'SPARE_1', label: 'Spare 1', spare: true },
           { key: 'SPARE_2', label: 'Spare 2', spare: true },
           { key: 'SPARE_3', label: 'Spare 3', spare: true },
-        ] },
-      { type: 'step', no: 11, what: 'Bill in Tally, 3-Way Match', who: 'Jr Accounts', how: 'Match PO + GRN + Bill, Jr Accounts approves',
+        ]
+      },
+      {
+        type: 'step', no: 11, what: 'Bill in Tally, 3-Way Match', who: 'Jr Accounts', how: 'Match PO + GRN + Bill, Jr Accounts approves',
         tatHrs: 24, trigger: 'READY_AT', status: ['Approved', 'Mismatch'],
-        extras: [{ key: 'TALLY_VCH', label: 'Tally Voucher No' }] },
-      { type: 'step', no: 12, what: 'Payment Release', who: 'Vivek', how: 'Vivek approves payment on due date (TAT = time AFTER due date)',
+        extras: [{ key: 'TALLY_VCH', label: 'Tally Voucher No' }]
+      },
+      {
+        type: 'step', no: 12, what: 'Payment Release', who: 'Vivek', how: 'Vivek approves payment on due date (TAT = time AFTER due date)',
         tatHrs: 0, trigger: 'S11_ACTUAL', gate: { key: 'S11_STATUS', values: ['Approved'] }, dateKey: 'DUE_DT', sign: '+', status: ['Paid', 'Hold'],
-        extras: [{ key: 'PAID_AMT', label: 'Amount Paid' }, { key: 'UTR', label: 'UTR / Ref No' }] },
+        extras: [{ key: 'PAID_AMT', label: 'Amount Paid' }, { key: 'UTR', label: 'UTR / Ref No' }]
+      },
     ],
   },
 ];
@@ -241,8 +278,10 @@ function stepDisp_(no) { let n = 0, out = no; TABS.forEach(t => t.blocks.forEach
 // rewrite the "Step-N" labels (row 2) of every tab with the shown numbers
 function relabelSteps_() {
   const ss = getSS_(), sp = buildMaps_().spans;
-  TABS.forEach(t => { const sh = ss.getSheetByName(t.name); if (!sh) return;
-    sp[t.name].forEach(x => { if (x.block.type === 'step') sh.getRange(2, x.start).setValue('Step-' + stepDisp_(x.block.no)); }); });
+  TABS.forEach(t => {
+    const sh = ss.getSheetByName(t.name); if (!sh) return;
+    sp[t.name].forEach(x => { if (x.block.type === 'step') sh.getRange(2, x.start).setValue('Step-' + stepDisp_(x.block.no)); });
+  });
 }
 function getSS_() { return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SS_ID); }
 function colL_(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
@@ -366,7 +405,7 @@ function repairPurchaseFMS() {
   recalc_();
   installDailyIndentTrigger();
   SpreadsheetApp.flush();
-  try { ss.toast('Done: lookup formulas replaced by script values, formats fixed, vendor list rebuilt, 9 AM trigger installed.', 'Purchase FMS', 8); } catch (e) {}
+  try { ss.toast('Done: lookup formulas replaced by script values, formats fixed, vendor list rebuilt, 9 AM trigger installed.', 'Purchase FMS', 8); } catch (e) { }
 }
 const NUM_KEYS_FMT = ['NEG_RATE', 'APR_RATE', 'TRANSPORT', 'LU_CHG', 'LANDED', 'QTY', 'APPR_QTY', 'L1_RATE', 'LAST_RATE', 'SEL_RATE', 'RATE', 'PO_QTY', 'AMOUNT', 'RECD_QTY', 'REJ_QTY', 'SHORT_QTY', 'PENDING',
   'PASS_QTY', 'DN_AMT', 'BILL_AMT', 'DN_TOTAL', 'NET_PAY', 'PAID_AMT', 'STOCKIN_QTY', 'SUP_LAST', 'N_QUOTES', 'CREDIT_DAYS', 'DEL_DAYS'];
@@ -418,7 +457,7 @@ function buildTab_(sh, t, map, spans, lastCol, rangeOf) {
     const fields = isStep ? (b.extras || []) : b.cols;
     if (isStep) {
       const P = map[`S${b.no}_PLANNED`], A = map[`S${b.no}_ACTUAL`], D = map[`S${b.no}_DOER`],
-            S = map[`S${b.no}_STATUS`], DL = map[`S${b.no}_DELAY`];
+        S = map[`S${b.no}_STATUS`], DL = map[`S${b.no}_DELAY`];
       const tat = `$${colL_(P)}$6`;
       const trig = r(b.trigger);
       const gate = b.gate ? `REGEXMATCH(${r(b.gate.key)}&"","^(${b.gate.values.join('|')})$")` : 'TRUE';
@@ -481,7 +520,7 @@ function handleEdit_(e) {
   // keep script columns (description, L1, balance, receiving summary …) up to date
   let lock = null;
   try { lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) lock = null; } catch (err) { lock = null; }
-  try { recalc_(tab.name); } catch (err) {} finally { if (lock) lock.releaseLock(); }
+  try { recalc_(tab.name); } catch (err) { } finally { if (lock) lock.releaseLock(); }
 }
 
 function stampStatus_(e, sh, tab) {
@@ -507,7 +546,7 @@ function stampStatus_(e, sh, tab) {
   }
   if (actual.getValue() === '') actual.setValue(new Date());
   let who = '';
-  try { who = Session.getActiveUser().getEmail(); } catch (err) {}
+  try { who = Session.getActiveUser().getEmail(); } catch (err) { }
   doer.setValue(who || step.who);
 }
 
@@ -520,9 +559,9 @@ function stampStatus_(e, sh, tab) {
  * Require by Date = today + lead_time days.
  */
 function autoRaiseIndents() {
-  try { buildLists_(); } catch (e) {}
+  try { buildLists_(); } catch (e) { }
   const res = raiseIndentsCore_();
-  try { getSS_().toast(res.count ? res.count + ' item(s) added under ' + res.indentNo : 'No new items below reorder level.', 'Purchase FMS', 6); } catch (e) {}
+  try { getSS_().toast(res.count ? res.count + ' item(s) added under ' + res.indentNo : 'No new items below reorder level.', 'Purchase FMS', 6); } catch (e) { }
 }
 
 function raiseIndentsCore_() {
@@ -601,7 +640,7 @@ function recalc_(changed) {
   if (PropertiesService.getDocumentProperties().getProperty('FMS_LAYOUT') !== FMS_LAYOUT) return;   // columns not upgraded yet – never write into the wrong column
   const ss = getSS_(), maps = buildMaps_().maps;
   let targets = TABS.map(t => t.name);
-  if (changed) { const set = {}; [].concat(changed).forEach(c => (RECALC_DEPS[c] || [c]).forEach(t => set[t] = 1)); targets = Object.keys(set); }
+  if (changed) { const set = {};[].concat(changed).forEach(c => (RECALC_DEPS[c] || [c]).forEach(t => set[t] = 1)); targets = Object.keys(set); }
   const need = {}; targets.forEach(t => NEEDS[t].forEach(n => need[n] = 1));
   const D = {};
   Object.keys(need).forEach(name => {
@@ -641,42 +680,42 @@ function recalc_(changed) {
   // ---------- aggregates from source tabs (rebuilt before each target, so values written for one tab feed the next) ----------
   let A = {};
   const buildAgg = () => {
-  A = {};
-  if (D.Quotation) {
-    const q = D.Quotation; A.quote = {};
-    q.vals.forEach(r => {
-      const k = K(q.g(r, 'INDENT_NO'), q.g(r, 'ITEM_CODE')), rate = q.g(r, 'RATE'); if (!q.g(r, 'INDENT_NO')) return;
-      const o = A.quote[k] || (A.quote[k] = { n: 0, min: null, ven: '' }); o.n++;
-      if (rate !== '' && !isNaN(Number(rate)) && (o.min === null || Number(rate) < o.min)) { o.min = Number(rate); o.ven = q.g(r, 'SUPPLIER'); }
-    });
-  }
-  if (D.PO) {
-    const p = D.PO; A.poRaised = {}; A.poLine = {};
-    p.vals.forEach(r => {
-      if (!p.g(r, 'PO_NO')) return;
-      const k = K(p.g(r, 'INDENT_NO'), p.g(r, 'ITEM_CODE')); A.poRaised[k] = (A.poRaised[k] || 0) + num(p.g(r, 'PO_QTY'));
-      const pk = K(p.g(r, 'PO_NO'), p.g(r, 'ITEM_CODE'));
-      if (!A.poLine[pk]) A.poLine[pk] = { desc: p.g(r, 'ITEM_DESC'), vendor: p.g(r, 'VENDOR'), qty: p.g(r, 'PO_QTY'), uom: p.g(r, 'UOM') };
-    });
-  }
-  if (D.Indent) {
-    const d = D.Indent; A.s4 = {};
-    d.vals.forEach(r => { if (d.g(r, 'S4_STATUS') === 'Approved') { const k = K(d.g(r, 'INDENT_NO'), d.g(r, 'ITEM_CODE')); if (!A.s4[k]) A.s4[k] = d.g(r, 'S4_ACTUAL'); } });
-  }
-  if (D.Receiving) {
-    const v = D.Receiving; A.recv = {}; A.inv = {};
-    v.vals.forEach(r => {
-      if (!v.g(r, 'TS')) return;
-      const pk = K(v.g(r, 'PO_NO'), v.g(r, 'ITEM_CODE'));
-      const o = A.recv[pk] || (A.recv[pk] = { recd: 0, rej: 0 }); o.recd += num(v.g(r, 'RECD_QTY')); o.rej += num(v.g(r, 'REJ_QTY'));
-      const ik = K(v.g(r, 'INVOICE_NO'), v.g(r, 'VENDOR')); if (!v.g(r, 'INVOICE_NO')) return;
-      const b = A.inv[ik] || (A.inv[ik] = { lines: 0, pend: 0, dn: 0, last: 0 });
-      b.lines++; b.dn += num(v.g(r, 'DN_AMT'));
-      const s9 = v.g(r, 'S9_STATUS');                                  // line still open: QC / stock-in / goods return not finished
-      if ((v.g(r, 'S10_ACTUAL') === '' && s9 !== 'Fail') || ((s9 === 'Partial' || s9 === 'Fail') && v.g(r, 'S14_ACTUAL') === '')) b.pend++;
-      [v.g(r, 'S10_ACTUAL'), v.g(r, 'S9_ACTUAL'), v.g(r, 'S14_ACTUAL')].forEach(x => { if (x instanceof Date && x.getTime() > b.last) b.last = x.getTime(); });
-    });
-  }
+    A = {};
+    if (D.Quotation) {
+      const q = D.Quotation; A.quote = {};
+      q.vals.forEach(r => {
+        const k = K(q.g(r, 'INDENT_NO'), q.g(r, 'ITEM_CODE')), rate = q.g(r, 'RATE'); if (!q.g(r, 'INDENT_NO')) return;
+        const o = A.quote[k] || (A.quote[k] = { n: 0, min: null, ven: '' }); o.n++;
+        if (rate !== '' && !isNaN(Number(rate)) && (o.min === null || Number(rate) < o.min)) { o.min = Number(rate); o.ven = q.g(r, 'SUPPLIER'); }
+      });
+    }
+    if (D.PO) {
+      const p = D.PO; A.poRaised = {}; A.poLine = {};
+      p.vals.forEach(r => {
+        if (!p.g(r, 'PO_NO')) return;
+        const k = K(p.g(r, 'INDENT_NO'), p.g(r, 'ITEM_CODE')); A.poRaised[k] = (A.poRaised[k] || 0) + num(p.g(r, 'PO_QTY'));
+        const pk = K(p.g(r, 'PO_NO'), p.g(r, 'ITEM_CODE'));
+        if (!A.poLine[pk]) A.poLine[pk] = { desc: p.g(r, 'ITEM_DESC'), vendor: p.g(r, 'VENDOR'), qty: p.g(r, 'PO_QTY'), uom: p.g(r, 'UOM') };
+      });
+    }
+    if (D.Indent) {
+      const d = D.Indent; A.s4 = {};
+      d.vals.forEach(r => { if (d.g(r, 'S4_STATUS') === 'Approved') { const k = K(d.g(r, 'INDENT_NO'), d.g(r, 'ITEM_CODE')); if (!A.s4[k]) A.s4[k] = d.g(r, 'S4_ACTUAL'); } });
+    }
+    if (D.Receiving) {
+      const v = D.Receiving; A.recv = {}; A.inv = {};
+      v.vals.forEach(r => {
+        if (!v.g(r, 'TS')) return;
+        const pk = K(v.g(r, 'PO_NO'), v.g(r, 'ITEM_CODE'));
+        const o = A.recv[pk] || (A.recv[pk] = { recd: 0, rej: 0 }); o.recd += num(v.g(r, 'RECD_QTY')); o.rej += num(v.g(r, 'REJ_QTY'));
+        const ik = K(v.g(r, 'INVOICE_NO'), v.g(r, 'VENDOR')); if (!v.g(r, 'INVOICE_NO')) return;
+        const b = A.inv[ik] || (A.inv[ik] = { lines: 0, pend: 0, dn: 0, last: 0 });
+        b.lines++; b.dn += num(v.g(r, 'DN_AMT'));
+        const s9 = v.g(r, 'S9_STATUS');                                  // line still open: QC / stock-in / goods return not finished
+        if ((v.g(r, 'S10_ACTUAL') === '' && s9 !== 'Fail') || ((s9 === 'Partial' || s9 === 'Fail') && v.g(r, 'S14_ACTUAL') === '')) b.pend++;
+        [v.g(r, 'S10_ACTUAL'), v.g(r, 'S9_ACTUAL'), v.g(r, 'S14_ACTUAL')].forEach(x => { if (x instanceof Date && x.getTime() > b.last) b.last = x.getTime(); });
+      });
+    }
 
   };
 
@@ -829,15 +868,21 @@ function upgradeIndent_(from) {
     });
     if (rows.length) sh.getRange(DATA_ROW, m.S13_ACTUAL, rows.length, 3).setValues(rows.map(r => r.S13 || ['', '', '']));
     // permission: old Rate Request (S2) → Vendor Selection (S13)
-    try { const cs = ss.getSheetByName('Credentials'); if (cs && cs.getLastRow() > 1) { const cv = cs.getDataRange().getValues(), ai = cv[0].map(x => String(x).trim().toUpperCase()).indexOf('ACCESS PAGES');
-      if (ai >= 0) cv.slice(1).forEach((r, i) => { let p = String(r[ai] || '').split(/[,;\s]+/).filter(Boolean); if (p.indexOf('S2') < 0) return;
-        p = p.filter(x => x !== 'S2'); if (p.indexOf('S13') < 0) p.push('S13'); cs.getRange(i + 2, ai + 1).setValue(p.join(',')); }); } } catch (e) {}
+    try {
+      const cs = ss.getSheetByName('Credentials'); if (cs && cs.getLastRow() > 1) {
+        const cv = cs.getDataRange().getValues(), ai = cv[0].map(x => String(x).trim().toUpperCase()).indexOf('ACCESS PAGES');
+        if (ai >= 0) cv.slice(1).forEach((r, i) => {
+          let p = String(r[ai] || '').split(/[,;\s]+/).filter(Boolean); if (p.indexOf('S2') < 0) return;
+          p = p.filter(x => x !== 'S2'); if (p.indexOf('S13') < 0) p.push('S13'); cs.getRange(i + 2, ai + 1).setValue(p.join(','));
+        });
+      }
+    } catch (e) { }
     relabelSteps_();
     const dp = PropertiesService.getDocumentProperties(); dp.setProperty('FMS_MAPS', JSON.stringify(maps)); dp.setProperty('FMS_LAYOUT', 'v4');   // Quotation tab is upgraded right after
     SpreadsheetApp.flush();
     recalc_();
-    try { if (typeof rfqResyncAll_ === 'function') rfqResyncAll_(); } catch (e) {}
-    try { ss.toast('Indent tab upgraded: Step-2 = Vendor Selection & RFQ Sent. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) {}
+    try { if (typeof rfqResyncAll_ === 'function') rfqResyncAll_(); } catch (e) { }
+    try { ss.toast('Indent tab upgraded: Step-2 = Vendor Selection & RFQ Sent. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) { }
   } finally { lock.releaseLock(); }
 }
 // Quotation column order of layouts v1-v4 – used once by upgradeQuotation_()
@@ -866,20 +911,20 @@ function upgradeQuotation_() {
     const dp = PropertiesService.getDocumentProperties(); dp.setProperty('FMS_MAPS', JSON.stringify(maps)); dp.setProperty('FMS_LAYOUT', 'v5');
     SpreadsheetApp.flush();
     recalc_();
-    try { ss.toast('Quotation tab upgraded: vendor terms columns added. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) {}
+    try { ss.toast('Quotation tab upgraded: vendor terms columns added. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) { }
   } finally { lock.releaseLock(); }
 }
 
 // Indent column order of layout v4/v5 (before Step-4 approval columns) – used once by rebuildKeep_()
-const OLD_KEYS_V5_INDENT = ["TS","INDENT_NO","ITEM_CODE","ITEM_DESC","QTY","UOM","REQ_BY","REQUESTER","ENTRY_BY","SPARE_2","SPARE_3","S1_PLANNED","S1_ACTUAL","S1_DOER","S1_STATUS","APPR_QTY","S1_DELAY","S13_PLANNED","S13_ACTUAL","S13_DOER","S13_STATUS","INQ_NO","RFQ_VENDORS","RFQ_PDFS","RFQ_WA","S13_DELAY","S3_PLANNED","S3_ACTUAL","S3_DOER","S3_STATUS","N_QUOTES","L1_RATE","L1_VENDOR","LAST_RATE","LAST_VENDOR","SEL_VENDOR","SEL_RATE","S3_DELAY","S4_PLANNED","S4_ACTUAL","S4_DOER","S4_STATUS","PO_QTY_RAISED","BAL_PO","S4_DELAY"];
+const OLD_KEYS_V5_INDENT = ["TS", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "QTY", "UOM", "REQ_BY", "REQUESTER", "ENTRY_BY", "SPARE_2", "SPARE_3", "S1_PLANNED", "S1_ACTUAL", "S1_DOER", "S1_STATUS", "APPR_QTY", "S1_DELAY", "S13_PLANNED", "S13_ACTUAL", "S13_DOER", "S13_STATUS", "INQ_NO", "RFQ_VENDORS", "RFQ_PDFS", "RFQ_WA", "S13_DELAY", "S3_PLANNED", "S3_ACTUAL", "S3_DOER", "S3_STATUS", "N_QUOTES", "L1_RATE", "L1_VENDOR", "LAST_RATE", "LAST_VENDOR", "SEL_VENDOR", "SEL_RATE", "S3_DELAY", "S4_PLANNED", "S4_ACTUAL", "S4_DOER", "S4_STATUS", "PO_QTY_RAISED", "BAL_PO", "S4_DELAY"];
 // PO column order of layouts v1-v6 (before Step-5 PDF / WhatsApp / Gmail columns)
-const OLD_KEYS_V6_PO = ["TS","PO_NO","PO_DATE","INDENT_NO","ITEM_CODE","ITEM_DESC","VENDOR","PO_QTY","UOM","RATE","AMOUNT","DELIVERY","VEND_APPR_AT","PO_TYPE","ENTRY_BY","SPARE_3","SPARE_4","S5_PLANNED","S5_ACTUAL","S5_DOER","S5_STATUS","SENT_VIA","S5_DELAY","S6_PLANNED","S6_ACTUAL","S6_DOER","S6_STATUS","S6_DELAY","S7_PLANNED","S7_ACTUAL","S7_DOER","S7_STATUS","EXP_DISPATCH","FOLLOW_RMK","S7_DELAY","RECD_QTY","REJ_QTY","PENDING","LINE_STATUS"];
+const OLD_KEYS_V6_PO = ["TS", "PO_NO", "PO_DATE", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "UOM", "RATE", "AMOUNT", "DELIVERY", "VEND_APPR_AT", "PO_TYPE", "ENTRY_BY", "SPARE_3", "SPARE_4", "S5_PLANNED", "S5_ACTUAL", "S5_DOER", "S5_STATUS", "SENT_VIA", "S5_DELAY", "S6_PLANNED", "S6_ACTUAL", "S6_DOER", "S6_STATUS", "S6_DELAY", "S7_PLANNED", "S7_ACTUAL", "S7_DOER", "S7_STATUS", "EXP_DISPATCH", "FOLLOW_RMK", "S7_DELAY", "RECD_QTY", "REJ_QTY", "PENDING", "LINE_STATUS"];
 // PO column order of layout v7 (before Step-7 follow-up log columns)
-const OLD_KEYS_V7_PO = ["TS","PO_NO","PO_DATE","INDENT_NO","ITEM_CODE","ITEM_DESC","VENDOR","PO_QTY","UOM","RATE","AMOUNT","DELIVERY","VEND_APPR_AT","PO_TYPE","ENTRY_BY","SPARE_3","SPARE_4","S5_PLANNED","S5_ACTUAL","S5_DOER","S5_STATUS","SENT_VIA","PO_PDF","PO_WA","PO_MAIL","S5_DELAY","S6_PLANNED","S6_ACTUAL","S6_DOER","S6_STATUS","S6_DELAY","S7_PLANNED","S7_ACTUAL","S7_DOER","S7_STATUS","EXP_DISPATCH","FOLLOW_RMK","S7_DELAY","RECD_QTY","REJ_QTY","PENDING","LINE_STATUS"];
+const OLD_KEYS_V7_PO = ["TS", "PO_NO", "PO_DATE", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "UOM", "RATE", "AMOUNT", "DELIVERY", "VEND_APPR_AT", "PO_TYPE", "ENTRY_BY", "SPARE_3", "SPARE_4", "S5_PLANNED", "S5_ACTUAL", "S5_DOER", "S5_STATUS", "SENT_VIA", "PO_PDF", "PO_WA", "PO_MAIL", "S5_DELAY", "S6_PLANNED", "S6_ACTUAL", "S6_DOER", "S6_STATUS", "S6_DELAY", "S7_PLANNED", "S7_ACTUAL", "S7_DOER", "S7_STATUS", "EXP_DISPATCH", "FOLLOW_RMK", "S7_DELAY", "RECD_QTY", "REJ_QTY", "PENDING", "LINE_STATUS"];
 // auto columns whose data must survive a tab rebuild (written by the app, not recalculated)
-const OLD_KEYS_V8_PO = ["TS","PO_NO","PO_DATE","INDENT_NO","ITEM_CODE","ITEM_DESC","VENDOR","PO_QTY","UOM","RATE","AMOUNT","DELIVERY","VEND_APPR_AT","PO_TYPE","ENTRY_BY","SPARE_3","SPARE_4","S5_PLANNED","S5_ACTUAL","S5_DOER","S5_STATUS","SENT_VIA","PO_PDF","PO_WA","PO_MAIL","S5_DELAY","S6_PLANNED","S6_ACTUAL","S6_DOER","S6_STATUS","S6_DELAY","S7_PLANNED","S7_ACTUAL","S7_DOER","S7_STATUS","EXP_DISPATCH","NEXT_FUP","FUP_CNT","LAST_FUP","FOLLOW_RMK","S7_DELAY","RECD_QTY","REJ_QTY","PENDING","LINE_STATUS"];
-const OLD_KEYS_V9_RECV = ["TS","REC_ID","PO_NO","ITEM_CODE","ITEM_DESC","VENDOR","PO_QTY","INVOICE_NO","INVOICE_DATE","RECD_QTY","UOM","SPARE_1","SPARE_2","SPARE_3","SPARE_4","S8_PLANNED","S8_ACTUAL","S8_DOER","S8_STATUS","GRN_NO","S8_DELAY","S9_PLANNED","S9_ACTUAL","S9_DOER","S9_STATUS","PASS_QTY","REJ_QTY","RETURNED","DN_NO","DN_AMT","S9_DELAY","S10_PLANNED","S10_ACTUAL","S10_DOER","S10_STATUS","STOCKIN_QTY","S10_DELAY"];
-const OLD_KEYS_V10_RECV = ["TS","REC_ID","PO_NO","ITEM_CODE","ITEM_DESC","VENDOR","PO_QTY","INVOICE_NO","INVOICE_DATE","RECD_QTY","UOM","SPARE_1","SPARE_2","SPARE_3","SPARE_4","S8_PLANNED","S8_ACTUAL","S8_DOER","S8_STATUS","GRN_NO","S8_DELAY","S9_PLANNED","S9_ACTUAL","S9_DOER","S9_STATUS","PASS_QTY","REJ_QTY","REJ_REASON","REJ_PHOTO","S9_DELAY","S14_PLANNED","S14_ACTUAL","S14_DOER","S14_STATUS","RET_DATE","RET_VEHICLE","REPLACE","DN_NO","DN_AMT","DN_PDF","DN_SENT","S14_DELAY","S10_PLANNED","S10_ACTUAL","S10_DOER","S10_STATUS","STOCKIN_QTY","S10_DELAY"];
+const OLD_KEYS_V8_PO = ["TS", "PO_NO", "PO_DATE", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "UOM", "RATE", "AMOUNT", "DELIVERY", "VEND_APPR_AT", "PO_TYPE", "ENTRY_BY", "SPARE_3", "SPARE_4", "S5_PLANNED", "S5_ACTUAL", "S5_DOER", "S5_STATUS", "SENT_VIA", "PO_PDF", "PO_WA", "PO_MAIL", "S5_DELAY", "S6_PLANNED", "S6_ACTUAL", "S6_DOER", "S6_STATUS", "S6_DELAY", "S7_PLANNED", "S7_ACTUAL", "S7_DOER", "S7_STATUS", "EXP_DISPATCH", "NEXT_FUP", "FUP_CNT", "LAST_FUP", "FOLLOW_RMK", "S7_DELAY", "RECD_QTY", "REJ_QTY", "PENDING", "LINE_STATUS"];
+const OLD_KEYS_V9_RECV = ["TS", "REC_ID", "PO_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "INVOICE_NO", "INVOICE_DATE", "RECD_QTY", "UOM", "SPARE_1", "SPARE_2", "SPARE_3", "SPARE_4", "S8_PLANNED", "S8_ACTUAL", "S8_DOER", "S8_STATUS", "GRN_NO", "S8_DELAY", "S9_PLANNED", "S9_ACTUAL", "S9_DOER", "S9_STATUS", "PASS_QTY", "REJ_QTY", "RETURNED", "DN_NO", "DN_AMT", "S9_DELAY", "S10_PLANNED", "S10_ACTUAL", "S10_DOER", "S10_STATUS", "STOCKIN_QTY", "S10_DELAY"];
+const OLD_KEYS_V10_RECV = ["TS", "REC_ID", "PO_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "INVOICE_NO", "INVOICE_DATE", "RECD_QTY", "UOM", "SPARE_1", "SPARE_2", "SPARE_3", "SPARE_4", "S8_PLANNED", "S8_ACTUAL", "S8_DOER", "S8_STATUS", "GRN_NO", "S8_DELAY", "S9_PLANNED", "S9_ACTUAL", "S9_DOER", "S9_STATUS", "PASS_QTY", "REJ_QTY", "REJ_REASON", "REJ_PHOTO", "S9_DELAY", "S14_PLANNED", "S14_ACTUAL", "S14_DOER", "S14_STATUS", "RET_DATE", "RET_VEHICLE", "REPLACE", "DN_NO", "DN_AMT", "DN_PDF", "DN_SENT", "S14_DELAY", "S10_PLANNED", "S10_ACTUAL", "S10_DOER", "S10_STATUS", "STOCKIN_QTY", "S10_DELAY"];
 const KEEP_AUTO = { PASS_QTY: 1, REJ_QTY: 1, REJ_REASON: 1, REJ_PHOTO: 1, RET_DATE: 1, RET_VEHICLE: 1, REPLACE: 1, DN_NO: 1, DN_AMT: 1, DN_PDF: 1, DN_SENT: 1, STOCKIN_QTY: 1, SHORT_QTY: 1, SHORT_RMK: 1, INQ_NO: 1, SENT_VIA: 1, PO_PDF: 1, PO_WA: 1, PO_MAIL: 1, EXP_DISPATCH: 1, NEXT_FUP: 1, FUP_CNT: 1, LAST_FUP: 1, FOLLOW_RMK: 1 };
 function layoutDone_() {
   const dp = PropertiesService.getDocumentProperties(); dp.setProperty('FMS_MAPS', JSON.stringify(buildMaps_().maps)); dp.setProperty('FMS_LAYOUT', FMS_LAYOUT);
@@ -911,12 +956,12 @@ function rebuildKeep_(name, keys, bn, toLayout) {
     const dp = PropertiesService.getDocumentProperties(); dp.setProperty('FMS_MAPS', JSON.stringify(maps)); dp.setProperty('FMS_LAYOUT', toLayout || FMS_LAYOUT);
     SpreadsheetApp.flush();
     recalc_();
-    try { if (name === 'Indent' && typeof rfqResyncAll_ === 'function') rfqResyncAll_(); } catch (e) {}
-    try { ss.toast(name + ' tab upgraded to the new layout. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) {}
+    try { if (name === 'Indent' && typeof rfqResyncAll_ === 'function') rfqResyncAll_(); } catch (e) { }
+    try { ss.toast(name + ' tab upgraded to the new layout. Data kept, backup: ' + bn + ' (hidden).', 'Purchase FMS', 10); } catch (e) { }
   } finally { lock.releaseLock(); }
 }
 
-const OLD_KEYS_V1 = {"Indent": ["TS", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "STOCK", "REORDER", "QTY", "UOM", "REQ_BY", "REQUESTER", "S1_PLANNED", "S1_ACTUAL", "S1_DOER", "S1_STATUS", "APPR_QTY", "S1_DELAY", "S2_PLANNED", "S2_ACTUAL", "S2_DOER", "S2_STATUS", "INQ_NO", "S2_DELAY", "S3_PLANNED", "S3_ACTUAL", "S3_DOER", "S3_STATUS", "N_QUOTES", "L1_RATE", "L1_VENDOR", "LAST_RATE", "LAST_VENDOR", "SEL_VENDOR", "SEL_RATE", "S3_DELAY", "S4_PLANNED", "S4_ACTUAL", "S4_DOER", "S4_STATUS", "PO_QTY_RAISED", "BAL_PO", "S4_DELAY"], "Quotation": ["TS", "INQ_NO", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "SUPPLIER", "CONTACT", "RATE", "SUP_LAST", "DEL_DAYS", "PAY_TERMS", "REMARKS", "IS_L1"], "PO": ["TS", "PO_NO", "PO_DATE", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "UOM", "RATE", "AMOUNT", "DELIVERY", "VEND_APPR_AT", "S5_PLANNED", "S5_ACTUAL", "S5_DOER", "S5_STATUS", "SENT_VIA", "S5_DELAY", "S6_PLANNED", "S6_ACTUAL", "S6_DOER", "S6_STATUS", "S6_DELAY", "S7_PLANNED", "S7_ACTUAL", "S7_DOER", "S7_STATUS", "EXP_DISPATCH", "FOLLOW_RMK", "S7_DELAY", "RECD_QTY", "REJ_QTY", "PENDING", "LINE_STATUS"], "Receiving": ["TS", "REC_ID", "PO_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "INVOICE_NO", "INVOICE_DATE", "RECD_QTY", "UOM", "S8_PLANNED", "S8_ACTUAL", "S8_DOER", "S8_STATUS", "GRN_NO", "S8_DELAY", "S9_PLANNED", "S9_ACTUAL", "S9_DOER", "S9_STATUS", "PASS_QTY", "REJ_QTY", "RETURNED", "DN_NO", "DN_AMT", "S9_DELAY", "S10_PLANNED", "S10_ACTUAL", "S10_DOER", "S10_STATUS", "STOCKIN_QTY", "S10_DELAY"], "Bill_Payment": ["TS", "INVOICE_NO", "VENDOR", "INVOICE_DATE", "BILL_AMT", "CREDIT_DAYS", "DUE_DT", "REC_LINES", "PEND_LINES", "DN_TOTAL", "NET_PAY", "READY_AT", "S11_PLANNED", "S11_ACTUAL", "S11_DOER", "S11_STATUS", "TALLY_VCH", "S11_DELAY", "S12_PLANNED", "S12_ACTUAL", "S12_DOER", "S12_STATUS", "PAID_AMT", "UTR", "S12_DELAY"]};
+const OLD_KEYS_V1 = { "Indent": ["TS", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "STOCK", "REORDER", "QTY", "UOM", "REQ_BY", "REQUESTER", "S1_PLANNED", "S1_ACTUAL", "S1_DOER", "S1_STATUS", "APPR_QTY", "S1_DELAY", "S2_PLANNED", "S2_ACTUAL", "S2_DOER", "S2_STATUS", "INQ_NO", "S2_DELAY", "S3_PLANNED", "S3_ACTUAL", "S3_DOER", "S3_STATUS", "N_QUOTES", "L1_RATE", "L1_VENDOR", "LAST_RATE", "LAST_VENDOR", "SEL_VENDOR", "SEL_RATE", "S3_DELAY", "S4_PLANNED", "S4_ACTUAL", "S4_DOER", "S4_STATUS", "PO_QTY_RAISED", "BAL_PO", "S4_DELAY"], "Quotation": ["TS", "INQ_NO", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "SUPPLIER", "CONTACT", "RATE", "SUP_LAST", "DEL_DAYS", "PAY_TERMS", "REMARKS", "IS_L1"], "PO": ["TS", "PO_NO", "PO_DATE", "INDENT_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "UOM", "RATE", "AMOUNT", "DELIVERY", "VEND_APPR_AT", "S5_PLANNED", "S5_ACTUAL", "S5_DOER", "S5_STATUS", "SENT_VIA", "S5_DELAY", "S6_PLANNED", "S6_ACTUAL", "S6_DOER", "S6_STATUS", "S6_DELAY", "S7_PLANNED", "S7_ACTUAL", "S7_DOER", "S7_STATUS", "EXP_DISPATCH", "FOLLOW_RMK", "S7_DELAY", "RECD_QTY", "REJ_QTY", "PENDING", "LINE_STATUS"], "Receiving": ["TS", "REC_ID", "PO_NO", "ITEM_CODE", "ITEM_DESC", "VENDOR", "PO_QTY", "INVOICE_NO", "INVOICE_DATE", "RECD_QTY", "UOM", "S8_PLANNED", "S8_ACTUAL", "S8_DOER", "S8_STATUS", "GRN_NO", "S8_DELAY", "S9_PLANNED", "S9_ACTUAL", "S9_DOER", "S9_STATUS", "PASS_QTY", "REJ_QTY", "RETURNED", "DN_NO", "DN_AMT", "S9_DELAY", "S10_PLANNED", "S10_ACTUAL", "S10_DOER", "S10_STATUS", "STOCKIN_QTY", "S10_DELAY"], "Bill_Payment": ["TS", "INVOICE_NO", "VENDOR", "INVOICE_DATE", "BILL_AMT", "CREDIT_DAYS", "DUE_DT", "REC_LINES", "PEND_LINES", "DN_TOTAL", "NET_PAY", "READY_AT", "S11_PLANNED", "S11_ACTUAL", "S11_DOER", "S11_STATUS", "TALLY_VCH", "S11_DELAY", "S12_PLANNED", "S12_ACTUAL", "S12_DOER", "S12_STATUS", "PAID_AMT", "UTR", "S12_DELAY"] };
 
 function upgradePurchaseFMS() {
   const ss = getSS_(), lock = LockService.getScriptLock(); lock.waitLock(30000);
@@ -948,6 +993,6 @@ function upgradePurchaseFMS() {
     SpreadsheetApp.flush();
     recalc_();
     installDailyIndentTrigger();
-    try { ss.toast('Layout upgraded: data kept, spare columns added, drop-downs removed. Backup tabs: *_old (hidden).', 'Purchase FMS', 10); } catch (e) {}
+    try { ss.toast('Layout upgraded: data kept, spare columns added, drop-downs removed. Backup tabs: *_old (hidden).', 'Purchase FMS', 10); } catch (e) { }
   } finally { lock.releaseLock(); }
 }
